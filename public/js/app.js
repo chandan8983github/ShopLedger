@@ -1,5 +1,6 @@
 var allProducts = [];
 var cartQuantities = {}; // productId -> qty
+var cartPreviewRequestId = 0;
 var activeCategory = 'all';
 var customersList = [];
 
@@ -161,11 +162,14 @@ function getSelectedCartItems() {
 }
 
 function updateCartPreview() {
+  var requestId = ++cartPreviewRequestId;
   var items = getSelectedCartItems();
   var countEl = document.getElementById('cart-count');
   var listEl = document.getElementById('cart-items-list');
   var feedbackEl = document.getElementById('coupon-feedback');
   var couponCode = document.getElementById('coupon').value;
+  feedbackEl.className = 'field-hint';
+  feedbackEl.textContent = '';
 
   var totalUnits = 0;
   for (var i = 0; i < items.length; i++) {
@@ -180,7 +184,6 @@ function updateCartPreview() {
     document.getElementById('preview-discount').textContent = '-₹0.00';
     document.getElementById('preview-tax').textContent = '₹0.00';
     document.getElementById('preview-total').textContent = '₹0.00';
-    feedbackEl.textContent = '';
     return;
   }
 
@@ -196,7 +199,7 @@ function updateCartPreview() {
   listEl.innerHTML = miniHtml;
 
   post('/api/pricing/preview', { items: items, coupon: couponCode }, function (status, res) {
-    if (!res || !res.totals) return;
+    if (requestId !== cartPreviewRequestId || !res || !res.totals) return;
     var t = res.totals;
     document.getElementById('preview-subtotal').textContent = fmtMoney(t.subtotal);
     document.getElementById('preview-discount').textContent = '-' + fmtMoney(t.discount);
@@ -211,8 +214,6 @@ function updateCartPreview() {
         feedbackEl.className = 'field-hint err';
         feedbackEl.textContent = res.couponStatus.error;
       }
-    } else {
-      feedbackEl.textContent = '';
     }
   });
 }
